@@ -28,7 +28,9 @@ func (c *Controller) getNetworks() ([]*Network, error) {
 	}
 
 	for _, kvo := range kvol {
-		nl = append(nl, kvo.(*Network))
+		n := kvo.(*Network)
+		c.cacheNetwork(n)
+		nl = append(nl, n)
 	}
 
 	return nl, nil
@@ -59,6 +61,7 @@ func (n *Network) getEndpointFromStore(eid string) (*Endpoint, error) {
 	if err != nil {
 		return nil, fmt.Errorf("could not find endpoint %s: %w", eid, err)
 	}
+	n.controller.cacheEndpoint(ep)
 	return ep, nil
 }
 
@@ -75,7 +78,9 @@ func (n *Network) getEndpointsFromStore() ([]*Endpoint, error) {
 	}
 
 	for _, kvo := range kvol {
-		epl = append(epl, kvo.(*Endpoint))
+		ep := kvo.(*Endpoint)
+		epl = append(epl, ep)
+		n.controller.cacheEndpoint(ep)
 	}
 
 	return epl, nil
