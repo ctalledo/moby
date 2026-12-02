@@ -12,8 +12,6 @@ import (
 // generous headroom while bounding memory usage.
 const maxUserFileBytes = 10 << 20
 
-var errNotRegularFile = errors.New("not a regular file")
-
 // openUserFile attempts to open a user-database file with a limitedFile
 // capped at maxUserFileBytes. It produces an error if the given path is
 // a non-regular file.
@@ -33,22 +31,18 @@ func openUserFile(path string) (*limitedFile, error) {
 		return nil, &os.PathError{
 			Op:   "open",
 			Path: path,
-			Err:  errNotRegularFile,
+			Err:  errors.New("not a regular file"),
 		}
 	}
 
-	return newLimitedFile(f), nil
-}
-
-func newLimitedFile(f *os.File) *limitedFile {
 	return &limitedFile{
 		File: f,
 		// Allow one byte past the cap so an overflow surfaces as an
 		// error rather than a silent EOF that the parser would treat as
 		// a clean end-of-file (and miss any entries past the cap).
 		LimitedReader: &io.LimitedReader{R: f, N: maxUserFileBytes + 1},
-		name:          f.Name(),
-	}
+		name:          path,
+	}, nil
 }
 
 type limitedFile struct {
@@ -84,7 +78,7 @@ func parseUserArg(name string) (*userArg, error) {
 	if name == "" {
 		return nil, nil
 	}
-	uid, isNumeric, err := parseMaybeNumeric(name)
+	uid, isNumeric, err := parseNumeric(name)
 	if err != nil {
 		return nil, err
 	}
@@ -115,7 +109,7 @@ func parseGroupArg(name string) (*groupArg, error) {
 	if name == "" {
 		return nil, nil
 	}
-	gid, isNumeric, err := parseMaybeNumeric(name)
+	gid, isNumeric, err := parseNumeric(name)
 	if err != nil {
 		return nil, err
 	}
